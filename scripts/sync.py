@@ -67,6 +67,12 @@ VALID_CLASSICAL_TYPES = {
 }
 
 IP_RULE_TYPES = {"IP-CIDR", "IP-CIDR6", "IP-SUFFIX", "IP-ASN", "GEOIP"}
+PROCESS_RULE_TYPES = {
+    "PROCESS-NAME",
+    "PROCESS-NAME-REGEX",
+    "PROCESS-PATH",
+    "PROCESS-PATH-REGEX",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -443,6 +449,12 @@ class ClassicalSet:
 
             # 第三方上游中的 IP-ASN / GEOIP / GEOSITE 会依赖额外的 ASN.mmdb / GeoIP.dat 数据库，默认跳过保持纯 .mrs 零外部数据库依赖
             if not strict and rtype in {"IP-ASN", "SRC-IP-ASN", "GEOIP", "SRC-GEOIP", "GEOSITE"}:
+                continue
+
+            # 第三方上游中的 PROCESS-* 规则会按进程名一刀切劫持整个桌面客户端流量（例如 Antigravity.exe / Cursor.exe
+            # 内置浏览器访问 *.edu.cn 或国内镜像源时被前置 gemini/ai 规则截胡走海外代理），默认跳过；
+            # 本地 custom/ 规则（strict=True）仍保留手动配置 PROCESS-* 的能力
+            if not strict and rtype in PROCESS_RULE_TYPES:
                 continue
 
             if rtype in {
